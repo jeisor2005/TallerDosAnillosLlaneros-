@@ -13,17 +13,17 @@ import java.util.List;
  *
  * @author Alex
  */
-public class Equipo implements Serializable{
-    
+public class Equipo implements Serializable {
+
     private String nombre;
     /*El enunciado del taller nos Obliga a que todos los equipos sean 
     de 4 jugadores*/
-    private final List<Jugador> jugadores  = new ArrayList<>(4);
-    
-    public Equipo(String nombre){
-        
+    private final List<Jugador> jugadores = new ArrayList<>(4);
+
+    public Equipo(String nombre) {
+
         this.nombre = nombre;
-        
+
     }
 
     public String getNombre() {
@@ -33,7 +33,9 @@ public class Equipo implements Serializable{
     public void setNombre(String nombre) {
         this.nombre = nombre;
     }
-    
-    
-    
+
+    public List<Jugador> getJugadores() {
+        return jugadores;
+    }
+
 }

@@ -4,11 +4,13 @@
  */
 package com.uDistrital.avanzada.tallerDos.control;
 
+import com.uDistrital.avanzada.tallerDos.modelo.ArchivoAccesoAleatorio;
 import com.uDistrital.avanzada.tallerDos.modelo.Jugador;
 import com.uDistrital.avanzada.tallerDos.vista.VentanaPrincipal;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.File;
+import java.util.ArrayList;
 import java.util.List;
 import javax.swing.SwingUtilities;
 
@@ -18,117 +20,111 @@ import javax.swing.SwingUtilities;
  */
 public class ControlVista implements ActionListener {
 
-  private final VentanaPrincipal vista;
-  private final ControlGeneral controlGeneral;
-  private volatile boolean reproduciendo = false; // animación lenta
+    private final VentanaPrincipal vista;
+    private final ControlGeneral controlGeneral;
 
-  public ControlVista(ControlGeneral general) {
-    this.controlGeneral = general;
-    this.vista = new VentanaPrincipal();
+    public ControlVista(ControlGeneral general) {
+        this.controlGeneral = general;
+        this.vista = new VentanaPrincipal();
 
-    vista.btnCargarProps.addActionListener(this);
-    vista.btnIniciar.addActionListener(this);
-    vista.btnLanzar.addActionListener(this);
-    vista.btnOtraRonda.addActionListener(this);
-    vista.btnHistorial.addActionListener(this);
-    vista.btnSalir.addActionListener(this);
-  }
-
-  @Override
-  public void actionPerformed(ActionEvent e) {
-    Object src = e.getSource();
-    if (src == vista.btnCargarProps)      onCargarProps();
-    else if (src == vista.btnIniciar)     onIniciar();
-    else if (src == vista.btnLanzar)      onLanzarLento();
-    else if (src == vista.btnOtraRonda)   onOtraRonda();
-    else if (src == vista.btnHistorial)   onVerHistorial();
-    else if (src == vista.btnSalir)       onSalir();
-  }
-
-  private void onCargarProps() {
-    File f = vista.seleccionarProperties();
-    if (f == null) return;
-    String msg = controlGeneral.cargarEquiposDesdeProperties(f);
-    vista.consola.append(msg);
-  }
-
-  private void onIniciar() {
-    String a = (String) vista.cbEquipoA.getSelectedItem();
-    String b = (String) vista.cbEquipoB.getSelectedItem();
-    String msg = controlGeneral.iniciarPartida(a, b);
-    if (msg.startsWith("Ronda")) vista.showJuego();
-    vista.consola.append(msg);
-  }
-
-  private void onLanzarLento() {
-    if (reproduciendo) {
-      vista.mostrarDialogo("Aviso", "Ya se está reproduciendo la ronda...");
-      return;
+        vista.btnCargarProps.addActionListener(this);
+        vista.btnIniciar.addActionListener(this);
+        vista.btnLanzar.addActionListener(this);
+        vista.btnOtraRonda.addActionListener(this);
+        vista.btnHistorial.addActionListener(this);
+        vista.btnSalir.addActionListener(this);
     }
-    reproduciendo = true; vista.btnLanzar.setEnabled(false);
 
-    new Thread(() -> {
-      try {
-        while (true) {
-          var r = controlGeneral.siguienteLanzamiento();
-          if (r.hayError()) {
-            SwingUtilities.invokeLater(() -> vista.consola.append(r.error));
-            break;
-          }
-          // Popup con jugada
-          String popup = (r.jugador != null ? r.jugador.getNombre() : "Jugador")
-              + " : " + (r.jugada != null ? r.jugada : "");
-          SwingUtilities.invokeLater(() -> vista.mostrarDialogo("Lanzamiento", popup));
-
-          // Consola
-          SwingUtilities.invokeLater(() -> {
-            vista.consola.append(String.format("[%s] %s obtuvo %d (%s). Totales A=%d, B=%d%n",
-                r.equipo != null ? r.equipo.getNombre() : "Equipo",
-                r.jugador != null ? r.jugador.getNombre() : "-",
-                r.puntosLanzamiento, r.jugada, r.totalA, r.totalB));
-            if (r.muerteSubita) vista.consola.append("** Muerte súbita **\n");
-          });
-
-          // Fin de partida
-          if (r.finPartida && r.ganador != null) {
-            StringBuilder sb = new StringBuilder();
-            sb.append("Ganó ").append(r.ganador.getNombre()).append("\n");
-            for (Jugador j : r.ganador.getJugadores()) {
-              sb.append("- ").append(j.getNombre()).append(" (\"").append(j.getApodo()).append("\")\n");
-            }
-            SwingUtilities.invokeLater(() -> vista.mostrarDialogo("Resultado", sb.toString()));
-            break;
-          }
-
-          try { Thread.sleep(700); } catch (InterruptedException ignored) {}
-          if (!r.muerteSubita && r.finMano && r.cambioEquipo) {
-            try { Thread.sleep(800); } catch (InterruptedException ignored) {}
-          }
+    @Override
+    public void actionPerformed(ActionEvent e) {
+        Object src = e.getSource();
+        if (src == vista.btnCargarProps) {
+            onCargarProps();
+        } else if (src == vista.btnIniciar) {
+            onIniciar();
+        } else if (src == vista.btnLanzar) {
+            onLanzarPaso();
+        } else if (src == vista.btnOtraRonda) {
+            onOtraRonda();
+        } else if (src == vista.btnHistorial) {
+            onVerHistorial();
+        } else if (src == vista.btnSalir) {
+            onSalir();
         }
-      } finally {
-        reproduciendo = false;
-        SwingUtilities.invokeLater(() -> vista.btnLanzar.setEnabled(true));
-      }
-    }).start();
-  }
-
-  private void onOtraRonda() { vista.consola.append(controlGeneral.nuevaRonda()); }
-
-  private void onVerHistorial() {
-    List<ArchivoAccesoAleatorio.Registro> registros = controlGeneral.obtenerHistorial();
-    vista.consola.append("\n=== HISTORIAL ===\n");
-    for (ArchivoAccesoAleatorio.Registro r : registros) {
-      vista.consola.append(r.toString() + "\n");
     }
-  }
 
-  private void onSalir() {
-    controlGeneral.guardarEstado();
-    onVerHistorial();
-    vista.cerrarAplicacion();
-  }
+    private void onCargarProps() {
+        File f = vista.seleccionarProperties(); // JFileChooser en la Vista
+        if (f == null) {
+            return;
+        }
+        String msg = controlGeneral.cargarEquiposDesdeProperties(f);
+        vista.append(msg);
+    }
 
-  public void actualizarEquiposEnVista(List<com.ud.argolla.modelo.entidades.Equipo> equipos) {
-    vista.setEquipos(equipos);
-  }
+    private void onIniciar() {
+        String a = (String) vista.cbEquipoA.getSelectedItem();
+        String b = (String) vista.cbEquipoB.getSelectedItem();
+        String msg = controlGeneral.iniciarPartida(a, b);
+        if (msg.startsWith("Ronda")) {
+            vista.showJuego();
+        }
+        vista.append(msg);
+    }
+
+    /**
+     * Un lanzamiento por clic; la Vista muestra todo con JOptionPane y consola.
+     */
+    private void onLanzarPaso() {
+        var r = controlGeneral.siguienteLanzamiento();
+        if (r.hayError()) {
+            vista.append(r.error);
+            return;
+        }
+
+        String equipoNombre = (r.equipo != null ? r.equipo.getNombre() : "Equipo");
+        String jugadorNombre = (r.jugador != null ? r.jugador.getNombre() : "Jugador");
+        String jugada = (r.jugada != null ? r.jugada : "");
+
+        String ganadorEquipo = null;
+        List<String> ganadorJugadores = new ArrayList<>();
+        if (r.finPartida && r.ganador != null) {
+            ganadorEquipo = r.ganador.getNombre();
+            for (Jugador j : r.ganador.getJugadores()) {
+                ganadorJugadores.add(j.getNombre());
+            }
+        }
+
+        vista.mostrarLanzamiento(
+                equipoNombre,
+                jugadorNombre,
+                jugada,
+                r.puntosLanzamiento,
+                r.totalA,
+                r.totalB,
+                r.muerteSubita,
+                r.finPartida,
+                ganadorEquipo,
+                ganadorJugadores
+        );
+    }
+
+    private void onOtraRonda() {
+        vista.append(controlGeneral.nuevaRonda());
+    }
+
+    private void onVerHistorial() {
+        List<ArchivoAccesoAleatorio.Registro> registros = controlGeneral.obtenerHistorial();
+        vista.mostrarHistorial(registros);
+    }
+
+    private void onSalir() {
+        controlGeneral.guardarEstado();
+        onVerHistorial();
+        vista.cerrarAplicacion();
+    }
+
+    public void actualizarEquiposEnVista(List<com.uDistrital.avanzada.tallerDos.modelo.Equipo> equipos) {
+        vista.setEquipos(equipos);
+    }
 }

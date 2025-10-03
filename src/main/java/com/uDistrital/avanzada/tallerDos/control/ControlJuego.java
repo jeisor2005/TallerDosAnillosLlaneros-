@@ -165,7 +165,9 @@ public class ControlJuego {
         if (juego == null || juego.getEquipoA() == null || juego.getEquipoB() == null) {
             return "Inicie la partida primero\n";
         }
-        return "Nueva ronda lista (si procede). Juega equipo A\n";
+        // Mensaje más claro: la ronda avanza cuando B termina su mano
+        return "Si ya jugaron A y B, la siguiente ronda se activará al finalizar la mano actual. Juega: "
+                + (juego.isTurnoEquipoA() ? "Equipo A\n" : "Equipo B\n");
     }
 
     // ======== Utilidades privadas (lógica, no-UI) ========

@@ -20,8 +20,6 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 
-
-
 /**
  *
  * @author santi
@@ -77,12 +75,18 @@ public class VentanaPrincipal extends JFrame {
         setVisible(true);
     }
 
+    // Navegación
     public void showConfig() {
         cards.show(root, "CFG");
     }
 
     public void showJuego() {
         cards.show(root, "GAME");
+    }
+
+    // Utilidades UI
+    public void append(String texto) {
+        consola.append(texto);
     }
 
     public void setEquipos(List<Equipo> equipos) {
@@ -94,9 +98,6 @@ public class VentanaPrincipal extends JFrame {
         }
     }
 
-    /**
-     * JFileChooser (solo properties) vive en la Vista.
-     */
     public File seleccionarProperties() {
         JFileChooser fc = new JFileChooser();
         fc.setDialogTitle("Seleccione archivo .properties");
@@ -104,11 +105,50 @@ public class VentanaPrincipal extends JFrame {
         return r == JFileChooser.APPROVE_OPTION ? fc.getSelectedFile() : null;
     }
 
-    /**
-     * Único uso de JOptionPane: mensajes a usuario y ganador.
-     */
     public void mostrarDialogo(String titulo, String mensaje) {
         JOptionPane.showMessageDialog(this, mensaje, titulo, JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    /**
+     * Presenta un lanzamiento a partir de datos primitivos (sin DTOs de
+     * control).
+     */
+    public void mostrarLanzamiento(String equipoNombre,
+            String jugadorNombre,
+            String jugada,
+            int puntosLanzamiento,
+            int totalA,
+            int totalB,
+            boolean muerteSubita,
+            boolean finPartida,
+            String ganadorEquipoNombre,
+            List<String> ganadorJugadores) {
+        // 1) Popup paso-a-paso
+        mostrarDialogo("Lanzamiento", jugadorNombre + " : " + (jugada == null ? "" : jugada));
+
+        // 2) Consola
+        append(String.format("[%s] %s obtuvo %d (%s). Totales A=%d, B=%d%n",
+                equipoNombre, jugadorNombre, puntosLanzamiento, jugada, totalA, totalB));
+        if (muerteSubita) {
+            append("** Muerte súbita **\n");
+        }
+
+        // 3) Resultado final
+        if (finPartida && ganadorEquipoNombre != null) {
+            StringBuilder sb = new StringBuilder("Ganó ").append(ganadorEquipoNombre).append("\n");
+            for (String nom : ganadorJugadores) {
+                sb.append("- ").append(nom).append("\n");
+            }
+            mostrarDialogo("Resultado", sb.toString());
+        }
+    }
+
+    public void mostrarHistorial(List<com.uDistrital.avanzada.tallerDos.modelo.ArchivoAccesoAleatorio.Registro> registros) {
+        append("\n=== HISTORIAL ===\n");
+        for (var r : registros) {
+            append(r.toString());
+            append("\n");
+        }
     }
 
     public void cerrarAplicacion() {

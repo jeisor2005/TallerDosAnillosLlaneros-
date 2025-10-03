@@ -18,21 +18,29 @@ import java.util.List;
  * @author Alex
  */
 public class ArchivoSerializacion {
-  private final File archivo;
-  public ArchivoSerializacion(File archivo) { this.archivo = archivo; }
 
-  public void guardar(List<Equipo> equipos) throws IOException {
-    if (archivo.getParentFile()!=null) archivo.getParentFile().mkdirs();
-    try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(archivo))) {
-      oos.writeObject(new ArrayList<>(equipos));
-    }
-  }
+    private final File archivo;
 
-  @SuppressWarnings("unchecked")
-  public List<Equipo> cargar() throws IOException, ClassNotFoundException {
-    if (!archivo.exists()) return List.of();
-    try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(archivo))) {
-      return (List<Equipo>) ois.readObject();
+    public ArchivoSerializacion(File archivo) {
+        this.archivo = archivo;
     }
-  }
+
+    public void guardar(List<Equipo> equipos) throws IOException {
+        if (archivo.getParentFile() != null) {
+            archivo.getParentFile().mkdirs();
+        }
+        try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(archivo))) {
+            oos.writeObject(new ArrayList<>(equipos));
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    public List<Equipo> cargar() throws IOException, ClassNotFoundException {
+        if (!archivo.exists()) {
+            return List.of();
+        }
+        try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(archivo))) {
+            return (List<Equipo>) ois.readObject();
+        }
+    }
 }
